@@ -11,6 +11,43 @@ process.on('uncaughtException', (err) => {
 const TAB_H = 44;   // высота полосы вкладок (должна совпадать с CSS в ui.html)
 const TOOL_H = 48;  // высота панели адреса (должна совпадать с CSS)
 const PARTITION = 'persist:orbis';
+
+// Google не пускает входить в аккаунт из «встроенных» браузеров. Поэтому Orbis представляется
+// обычным Chrome: и строкой User-Agent, и заголовками Client Hints (Sec-CH-UA, navigator.userAgentData).
+const CHROME_FULL = process.versions.chrome;
+const CHROME_MAJOR = CHROME_FULL.split('.')[0];
+const CHROME_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' + CHROME_MAJOR + '.0.0.0 Safari/537.36';
+const UA_META = {
+  brands: [
+    { brand: 'Chromium', version: CHROME_MAJOR },
+    { brand: 'Google Chrome', version: CHROME_MAJOR },
+    { brand: 'Not?A_Brand', version: '99' },
+  ],
+  fullVersionList: [
+    { brand: 'Chromium', version: CHROME_FULL },
+    { brand: 'Google Chrome', version: CHROME_FULL },
+    { brand: 'Not?A_Brand', version: '99.0.0.0' },
+  ],
+  fullVersion: CHROME_FULL,
+  platform: 'Windows',
+  platformVersion: '15.0.0',
+  architecture: 'x86',
+  model: '',
+  mobile: false,
+  bitness: '64',
+  wow64: false,
+};
+async function impersonateChrome(wc) {
+  try {
+    if (!wc.debugger.isAttached()) wc.debugger.attach('1.3');
+    await wc.debugger.sendCommand('Emulation.setUserAgentOverride', {
+      userAgent: CHROME_UA,
+      acceptLanguage: 'ru-RU,ru,en-US,en',
+      platform: 'Win32',
+      userAgentMetadata: UA_META,
+    });
+  } catch (e) { /* ignore */ }
+}
 const INCOG = 'orbis-incognito'; // без «persist:» — хранится только в памяти
 
 // ---------- настройки ----------
@@ -246,8 +283,10 @@ function navigate(tab, input) {
     const hit = checkSensitive(url, '');
     if (hit) wipeTraces(tab, url, hit);
   }
-  if (!tab.view) createView(tab);
-  tab.view.webContents.loadURL(url).catch(() => {});
+  const fresh = !tab.view;
+  if (fresh) createView(tab);
+  const go = () => { if (tab.view) tab.view.webContents.loadURL(url).catch(() => {}); };
+  if (fresh) impersonateChrome(tab.view.webContents).then(go); else go();
   sync();
 }
 
@@ -595,7 +634,7 @@ if (!gotLock) {
     loadHistory();
     for (const part of [PARTITION, INCOG]) {
       const ses = session.fromPartition(part);
-      ses.setUserAgent(ses.getUserAgent().replace(/\sElectron\/\S+/, '').replace(/\sorbis\/\S+/i, ''));
+      ses.setUserAgent(CHROME_UA, 'ru-RU,ru,en-US,en');
     }
     createWindow();
     buildMenu();
