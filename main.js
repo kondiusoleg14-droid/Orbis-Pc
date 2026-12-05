@@ -97,6 +97,7 @@ const DEFAULTS = {
     ruDirect: true,              // .ru/.su/.рф напрямую
     groups: DEFAULT_GROUPS,
   },
+  noPasskeys: true,              // скрывать от страниц WebAuthn (убирает окно «Выберите ключ доступа»)
   chromeHints: false,            // подменять заголовки Client Hints на «Google Chrome» (может помочь с входом в Google)
   hwid: '',
 };
@@ -251,7 +252,13 @@ function refreshNav(tab) {
 
 function createView(tab) {
   const view = new WebContentsView({
-    webPreferences: { partition: tab.incognito ? INCOG : PARTITION, contextIsolation: true, sandbox: true },
+    webPreferences: {
+      partition: tab.incognito ? INCOG : PARTITION,
+      contextIsolation: true,
+      sandbox: true,
+      preload: path.join(__dirname, 'page-preload.js'),
+      additionalArguments: settings.noPasskeys ? ['--orbis-nopk=1'] : [],
+    },
   });
   const wc = view.webContents;
 

@@ -1,6 +1,6 @@
 {
   "name": "orbis",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "Orbis browser",
   "author": "Orbis",
   "main": "main.js",
@@ -17,6 +17,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "page-preload.js",
       "vpn.js",
       "ui.html",
       "icon.ico",

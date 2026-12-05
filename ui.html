@@ -155,7 +155,7 @@ input{background:transparent;border:0;outline:0;user-select:text}
 
     <div id="start">
       <div class="decor"></div>
-      <div id="ver">Orbis 0.2.5</div>
+      <div id="ver">Orbis 0.2.6</div>
       <button class="ib" id="gear" title="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
       <div class="center">
         <div class="brand">
@@ -200,6 +200,7 @@ input{background:transparent;border:0;outline:0;user-select:text}
           <div class="row" style="margin-top:8px"><button class="btn" id="sAdd">+ Добавить ярлык</button></div>
         </div>
         <div class="card"><h2>Совместимость</h2>
+          <div class="trow"><span>Отключить ключи доступа (убирает окно безопасности Windows при входе; применится к новым вкладкам)</span><div class="sw2" id="cPk"></div></div>
           <div class="trow"><span>Подменять заголовки Client Hints на «Google Chrome» (экспериментально, может помочь с входом в Google)</span><div class="sw2" id="cMode"></div></div>
         </div>
         <div class="card"><h2>VPN</h2>
@@ -424,6 +425,7 @@ function renderSettings() {
   if (document.activeElement !== $('#sSearch')) $('#sSearch').value = cfg.searchUrl;
   if (document.activeElement !== $('#sHome')) $('#sHome').value = cfg.home;
   toggle($('#cMode'), cfg.chromeHints === true, (v) => set({ chromeHints: v }));
+  toggle($('#cPk'), cfg.noPasskeys !== false, (v) => set({ noPasskeys: v }));
   renderPrivacy();
   renderVpn();
   const list = $('#scList');
