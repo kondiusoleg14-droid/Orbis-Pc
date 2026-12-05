@@ -37,16 +37,35 @@ const UA_META = {
   bitness: '64',
   wow64: false,
 };
-async function impersonateChrome(wc) {
+const SEC_CH_UA = '"Chromium";v="' + CHROME_MAJOR + '", "Google Chrome";v="' + CHROME_MAJOR + '", "Not?A_Brand";v="99"';
+const SEC_CH_UA_FULL = '"Chromium";v="' + CHROME_FULL + '", "Google Chrome";v="' + CHROME_FULL + '", "Not?A_Brand";v="99.0.0.0"';
+
+// Никогда не ждём этот вызов перед загрузкой страницы: он может зависнуть и оставить пустой экран.
+function impersonateChrome(wc) {
+  if (!settings.chromeMode) return;
   try {
     if (!wc.debugger.isAttached()) wc.debugger.attach('1.3');
-    await wc.debugger.sendCommand('Emulation.setUserAgentOverride', {
+    wc.debugger.sendCommand('Emulation.setUserAgentOverride', {
       userAgent: CHROME_UA,
       acceptLanguage: 'ru-RU,ru,en-US,en',
       platform: 'Win32',
       userAgentMetadata: UA_META,
-    });
+    }).catch(() => {});
   } catch (e) { /* ignore */ }
+}
+
+function installHeaderRewrite(ses) {
+  ses.webRequest.onBeforeSendHeaders((details, cb) => {
+    const h = details.requestHeaders;
+    if (settings.chromeMode) {
+      for (const k of Object.keys(h)) {
+        const l = k.toLowerCase();
+        if (l === 'sec-ch-ua') h[k] = SEC_CH_UA;
+        else if (l === 'sec-ch-ua-full-version-list') h[k] = SEC_CH_UA_FULL;
+      }
+    }
+    cb({ requestHeaders: h });
+  });
 }
 const INCOG = 'orbis-incognito'; // без «persist:» — хранится только в памяти
 
@@ -89,6 +108,7 @@ const DEFAULTS = {
     ruDirect: true,              // .ru/.su/.рф напрямую
     groups: DEFAULT_GROUPS,
   },
+  chromeMode: true,              // представляться обычным Chrome (client hints), нужно для входа в Google
   hwid: '',
 };
 let settings = JSON.parse(JSON.stringify(DEFAULTS));
@@ -243,7 +263,20 @@ function createView(tab) {
   wc.on('page-favicon-updated', (e, favs) => { tab.favicon = (favs && favs[0]) || ''; sync(); });
   wc.on('did-start-loading', () => { tab.loading = true; sync(); });
   wc.on('did-stop-loading', () => { tab.loading = false; refreshNav(tab); sync(); });
-  wc.on('did-navigate', (e, url) => { tab.url = url; onVisit(tab, url, tab.title); refreshNav(tab); sync(); });
+  wc.on('did-navigate', (e, url) => {
+    if (url.startsWith('data:')) { refreshNav(tab); sync(); return; }
+    tab.url = url; onVisit(tab, url, tab.title); refreshNav(tab); sync();
+  });
+  wc.on('did-fail-load', (e, code, desc, failedUrl, isMain) => {
+    if (!isMain || code === -3 || failedUrl.startsWith('data:')) return;
+    const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const html = '<meta charset="utf-8"><body style="background:#0e0e14;color:#edebfa;font-family:Segoe UI,sans-serif;padding:70px;user-select:text">' +
+      '<h2 style="font-weight:600">Не удалось открыть страницу</h2>' +
+      '<p style="opacity:.65;word-break:break-all">' + esc(failedUrl) + '</p>' +
+      '<p style="color:#ff9a9a">' + esc(desc) + ' (' + code + ')</p>' +
+      '<p style="opacity:.6">Если включён VPN Orbis, проверь его в настройках или выключи и попробуй снова.</p>';
+    wc.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html)).catch(() => {});
+  });
   wc.on('did-navigate-in-page', (e, url, isMain) => {
     if (isMain) { tab.url = url; onVisit(tab, url, tab.title); refreshNav(tab); sync(); }
   });
@@ -283,10 +316,11 @@ function navigate(tab, input) {
     const hit = checkSensitive(url, '');
     if (hit) wipeTraces(tab, url, hit);
   }
+  tab.title = url.replace(/^[a-z]+:\/\//i, '').replace(/^www\./, '');
   const fresh = !tab.view;
   if (fresh) createView(tab);
-  const go = () => { if (tab.view) tab.view.webContents.loadURL(url).catch(() => {}); };
-  if (fresh) impersonateChrome(tab.view.webContents).then(go); else go();
+  tab.view.webContents.loadURL(url).catch(() => {});
+  if (fresh) impersonateChrome(tab.view.webContents);
   sync();
 }
 
@@ -635,6 +669,7 @@ if (!gotLock) {
     for (const part of [PARTITION, INCOG]) {
       const ses = session.fromPartition(part);
       ses.setUserAgent(CHROME_UA, 'ru-RU,ru,en-US,en');
+      installHeaderRewrite(ses);
     }
     createWindow();
     buildMenu();
