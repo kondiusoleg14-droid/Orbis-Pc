@@ -1,0 +1,28 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('orbis', {
+  ready: () => ipcRenderer.send('ui:ready'),
+  getSettings: () => ipcRenderer.invoke('settings:get'),
+  setSettings: (patch) => ipcRenderer.invoke('settings:set', patch),
+  newTab: (url) => ipcRenderer.send('tab:new', { url }),
+  newIncognito: () => ipcRenderer.send('tab:new', { incognito: true }),
+  closeTab: (id) => ipcRenderer.send('tab:close', id),
+  switchTab: (id) => ipcRenderer.send('tab:switch', id),
+  go: (id, input) => ipcRenderer.send('tab:go', { id, input }),
+  nav: (kind) => ipcRenderer.send('nav', kind),
+  zoom: (kind) => ipcRenderer.send('zoom', kind),
+  devtools: () => ipcRenderer.send('devtools'),
+  setOverlay: (v) => ipcRenderer.send('overlay', !!v),
+  historyGet: () => ipcRenderer.invoke('history:get'),
+  historyClear: () => ipcRenderer.invoke('history:clear'),
+  vpnRefresh: () => ipcRenderer.invoke('vpn:refresh'),
+  vpnApply: () => ipcRenderer.invoke('vpn:apply'),
+  vpnToggle: (on) => ipcRenderer.invoke('vpn:toggle', !!on),
+  onState: (cb) => ipcRenderer.on('state', (_e, s) => cb(s)),
+  onSettings: (cb) => ipcRenderer.on('settings', (_e, s) => cb(s)),
+  onSnapshot: (cb) => ipcRenderer.on('snapshot', (_e, s) => cb(s)),
+  onVpn: (cb) => ipcRenderer.on('vpn', (_e, s) => cb(s)),
+  onHistoryChanged: (cb) => ipcRenderer.on('history-changed', () => cb()),
+  onOpenSettings: (cb) => ipcRenderer.on('open-settings', () => cb()),
+  onFocusAddress: (cb) => ipcRenderer.on('focus-address', () => cb()),
+});

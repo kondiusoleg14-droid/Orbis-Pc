@@ -1,0 +1,36 @@
+{
+  "name": "orbis",
+  "version": "0.2.1",
+  "description": "Orbis browser",
+  "author": "Orbis",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "app.orbis.desktop",
+    "productName": "Orbis",
+    "files": [
+      "main.js",
+      "preload.js",
+      "vpn.js",
+      "ui.html",
+      "icon.ico",
+      "package.json"
+    ],
+    "extraResources": [
+      { "from": "bin", "to": "bin", "filter": [ "sing-box.exe" ] }
+    ],
+    "win": {
+      "target": [ "portable" ],
+      "icon": "icon.ico"
+    },
+    "portable": {
+      "artifactName": "Orbis-portable.exe"
+    }
+  }
+}

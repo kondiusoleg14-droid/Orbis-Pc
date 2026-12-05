@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Orbis</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data: https: http:;">
+<style>
+:root{--bg:#0e0e14;--surface:#1a1a24;--text:#edebfa;--muted:rgba(237,235,250,.55);--line:rgba(255,255,255,.09);--accent:#9b7bff}
+[data-theme=amoled]{--bg:#000;--surface:#121216}
+[data-theme=light]{--bg:#f6f5fb;--surface:#fff;--text:#15141c;--muted:rgba(21,20,28,.55);--line:rgba(0,0,0,.1)}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Segoe UI Variable','Segoe UI',system-ui,sans-serif;overflow:hidden;user-select:none}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button,input{font:inherit;color:inherit}
+input{background:transparent;border:0;outline:0;user-select:text}
+#app{height:100%;display:flex;flex-direction:column}
+
+/* полоса вкладок */
+#tabstrip{height:44px;flex:none;display:flex;align-items:center;gap:4px;padding:0 150px 0 8px;-webkit-app-region:drag}
+#tabs{display:flex;gap:4px;min-width:0;flex:0 1 auto}
+.tab{-webkit-app-region:no-drag;display:flex;align-items:center;gap:8px;height:36px;min-width:56px;max-width:230px;flex:0 1 230px;padding:0 6px 0 12px;border-radius:12px;cursor:default}
+.tab:hover{background:var(--line)}
+.tab.active{background:var(--surface)}
+.ticon{width:18px;height:18px;flex:none;display:grid;place-items:center;color:var(--accent)}
+.ticon img{width:16px;height:16px;border-radius:4px}
+.ticon svg{width:18px;height:18px;stroke-width:2.2}
+.ttitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.tclose{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;opacity:.6}
+.tclose:hover{background:var(--line);opacity:1}
+.tclose svg{width:13px;height:13px}
+#errbar{position:fixed;left:0;right:0;bottom:0;z-index:99;background:#b3261e;color:#fff;padding:8px 14px;font-size:12px;user-select:text}
+#ver{position:absolute;left:14px;bottom:10px;font-size:12px;color:var(--muted)}
+.ib{-webkit-app-region:no-drag;width:34px;height:34px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;flex:none}
+.ib:hover:not(:disabled){background:var(--line)}
+.ib:disabled{opacity:.3;cursor:default}
+
+/* панель адреса */
+#toolbar{height:48px;flex:none;display:flex;align-items:center;gap:4px;padding:0 10px;border-bottom:1px solid var(--line)}
+#addr{flex:1;height:36px;border-radius:18px;background:var(--surface);display:flex;align-items:center;gap:10px;padding:0 16px;margin:0 6px}
+#addr svg{width:17px;height:17px;color:var(--muted)}
+#addr input{flex:1;min-width:0;font-size:14px}
+
+/* контент */
+#content{flex:1;position:relative;min-height:0}
+#pageshot{position:absolute;inset:0;background-size:100% 100%;background-repeat:no-repeat}
+
+/* стартовая страница */
+#start{position:absolute;inset:0;overflow:hidden}
+.decor{position:absolute;right:-8vw;bottom:-19vw;width:34vw;height:34vw;border-radius:50%;background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.decor::before{content:'';position:absolute;inset:-6vw;border-radius:50%;border:2px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+#gear{position:absolute;top:12px;right:16px;width:40px;height:40px;z-index:5}
+#gear svg{width:22px;height:22px}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;padding-bottom:6vh}
+.brand{display:flex;align-items:center;gap:26px}
+.brand svg{width:130px;height:130px;stroke:none;fill:none}
+.brand span{font-size:84px;font-weight:500;letter-spacing:-2px;line-height:1}
+.searchbar{width:min(66vw,1030px);height:66px;border-radius:999px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:0 22px}
+.searchbar svg{color:var(--muted);width:24px;height:24px}
+.searchbar input{flex:1;font-size:18px;min-width:0}
+.searchbar input::placeholder{color:var(--muted)}
+#qgo{background:none;border:0;cursor:pointer;color:var(--text);display:grid;place-items:center}
+.tiles{display:flex;gap:44px;flex-wrap:wrap;justify-content:center;max-width:min(80vw,900px)}
+.tile{width:92px;display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;position:relative}
+.tbox{width:86px;height:86px;border-radius:24px;background:var(--surface);display:grid;place-items:center;transition:background .15s}
+.tile:hover .tbox{background:color-mix(in srgb,var(--accent) 22%,var(--surface))}
+.tbox svg{width:40px;height:40px}
+.tbox b{font-size:34px;font-weight:600;color:var(--accent)}
+.tname{font-size:14px;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+#incPill{display:flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:color-mix(in srgb,var(--accent) 18%,transparent);font-size:14px;margin-top:-14px}
+#incPill svg{width:18px;height:18px;color:var(--accent)}
+.tab.incog .ticon{color:var(--text)}
+.ta{width:100%;min-height:84px;border-radius:12px;background:var(--bg);border:1px solid var(--line);padding:10px 14px;font:inherit;font-size:13px;color:inherit;resize:vertical;outline:0;user-select:text}
+.ta:focus{border-color:var(--accent)}
+.trow{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:8px 0}
+.trow span{font-size:14px}
+.sw2{width:42px;height:24px;border-radius:12px;background:var(--line);position:relative;cursor:pointer;flex:none;transition:background .15s}
+.sw2::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.sw2.on{background:var(--accent)}
+.sw2.on::after{left:21px}
+.status{font-size:13px;color:var(--muted);margin:6px 0 4px;line-height:1.4}
+.grp{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px}
+.grp .gh{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.grp .gh input{flex:1}
+#hlist .h{display:flex;gap:14px;padding:9px 6px;border-radius:10px;cursor:pointer}
+#hlist .h:hover{background:var(--line)}
+#hlist .h .tm{width:92px;flex:none;font-size:12px;color:var(--muted);padding-top:2px}
+#hlist .h .tt{min-width:0}
+#hlist .h .tt div{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hlist .h .tt small{font-size:12px;color:var(--muted)}
+#history{position:absolute;inset:0;z-index:10;background:var(--bg);overflow:auto}
+#history .wrap{max-width:860px;margin:0 auto;padding:22px 24px 60px}
+/* меню */
+#menu{position:absolute;inset:0;z-index:20}
+#menu .box{position:absolute;top:6px;right:12px;min-width:240px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:6px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+.mi{display:flex;justify-content:space-between;gap:24px;padding:10px 14px;border-radius:10px;font-size:14px;cursor:pointer}
+.mi:hover{background:var(--line)}
+.mi small{color:var(--muted)}
+.msep{height:1px;background:var(--line);margin:4px 8px}
+
+/* настройки */
+#settings{position:absolute;inset:0;z-index:10;background:var(--bg);overflow:auto}
+#settings .wrap{max-width:760px;margin:0 auto;padding:22px 24px 60px}
+.shead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.shead h1{font-size:24px;font-weight:600}
+.card{background:var(--surface);border-radius:22px;padding:18px 20px;margin-top:16px}
+.card h2{font-size:13px;font-weight:600;color:var(--accent);margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{padding:9px 15px;border-radius:14px;background:var(--line);border:1px solid transparent;cursor:pointer;font-size:13px}
+.chip.on{background:color-mix(in srgb,var(--accent) 25%,transparent);border-color:var(--accent)}
+.sw{width:34px;height:34px;border-radius:50%;cursor:pointer;border:3px solid transparent}
+.sw.on{border-color:var(--text)}
+.lbl{font-size:13px;color:var(--muted);margin:14px 0 8px}
+.field{width:100%;height:42px;border-radius:12px;background:var(--bg);border:1px solid var(--line);padding:0 14px;font-size:14px}
+.field:focus{border-color:var(--accent)}
+.sc{display:flex;align-items:center;gap:12px;padding:8px 0}
+.sc .n{flex:1;min-width:0}
+.sc .n div{font-size:14px}
+.sc .n small{color:var(--muted);font-size:12px}
+.btn{padding:10px 18px;border-radius:14px;background:var(--line);border:0;cursor:pointer;font-size:14px}
+.btn.pri{background:var(--accent);color:#fff}
+.btn:hover{filter:brightness(1.12)}
+
+/* диалог */
+#dlg{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.55);display:grid;place-items:center}
+#dlg .box{width:min(420px,90vw);background:var(--surface);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:12px}
+#dlg h3{font-size:18px;font-weight:600}
+#dlg .row{justify-content:flex-end;margin-top:6px}
+</style>
+</head>
+<body>
+<div id="errbar" hidden></div>
+<div id="app">
+  <div id="tabstrip">
+    <div id="tabs"></div>
+    <button class="ib" id="newtab" title="Новая вкладка (Ctrl+T)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="ib" id="tsettings" title="Настройки (Ctrl+,)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+  </div>
+
+  <div id="toolbar" hidden>
+    <button class="ib" id="bBack" title="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="ib" id="bFwd" title="Вперёд"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="ib" id="bReload" title="Обновить"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg></button>
+    <button class="ib" id="bHome" title="Домой"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v10h12V10"/></svg></button>
+    <div id="addr">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input id="addrInput" spellcheck="false" placeholder="Введите запрос или адрес">
+    </div>
+    <button class="ib" id="bMenu" title="Меню"><svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+  </div>
+
+  <div id="content">
+    <div id="pageshot"></div>
+
+    <div id="start">
+      <div class="decor"></div>
+      <div id="ver">Orbis 0.2.1</div>
+      <button class="ib" id="gear" title="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      <div class="center">
+        <div class="brand">
+          <svg viewBox="0 0 120 120">
+            <g transform="rotate(-22 60 60)"><path d="M10 64A50 17 0 0 1 110 64" style="stroke:var(--accent);stroke-opacity:.45;stroke-width:7;stroke-linecap:round;fill:none"/></g>
+            <circle cx="60" cy="60" r="28" style="stroke:var(--accent);stroke-width:10;fill:none"/>
+            <g transform="rotate(-22 60 60)"><path d="M10 64A50 17 0 0 0 110 64" style="stroke:var(--accent);stroke-width:7;stroke-linecap:round;fill:none"/></g>
+          </svg>
+          <span>Orbis</span>
+        </div>
+        <div id="incPill" hidden><svg viewBox="0 0 24 24"><circle cx="7" cy="15" r="3.2"/><circle cx="17" cy="15" r="3.2"/><path d="M10.2 15h3.6M3.5 15l1.5-6h14l1.5 6M8 9l1.5-3.5h5L16 9"/></svg>Приватная вкладка: история и куки не сохраняются</div>
+        <div class="searchbar">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <input id="q" spellcheck="false" placeholder="Введите запрос или адрес" autofocus>
+          <button id="qgo" title="Найти"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </div>
+        <div class="tiles" id="tiles"></div>
+      </div>
+    </div>
+
+    <div id="settings" hidden>
+      <div class="wrap">
+        <div class="shead">
+          <button class="ib" id="sBack" title="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <h1>Настройки</h1>
+        </div>
+        <div class="card"><h2>Оформление</h2>
+          <div class="row" id="themeChips"></div>
+          <div class="lbl">Акцентный цвет</div>
+          <div class="row" id="accents"></div>
+        </div>
+        <div class="card"><h2>Поиск</h2>
+          <div class="row" id="engines"></div>
+          <div class="lbl">Свой поисковик (адрес с запросом в конце)</div>
+          <input class="field" id="sSearch" spellcheck="false">
+        </div>
+        <div class="card"><h2>Главная</h2>
+          <div class="lbl" style="margin-top:0">Домашняя страница (пусто: стартовая страница Orbis)</div>
+          <input class="field" id="sHome" spellcheck="false" placeholder="https://...">
+          <div class="lbl">Ярлыки</div>
+          <div id="scList"></div>
+          <div class="row" style="margin-top:8px"><button class="btn" id="sAdd">+ Добавить ярлык</button></div>
+        </div>
+        <div class="card"><h2>Приватность</h2>
+          <div class="trow"><span>Автоочистка истории при запретных сайтах и запросах</span><div class="sw2" id="pAuto"></div></div>
+          <div class="lbl">Что стирать при срабатывании</div>
+          <div class="row" id="pMode"></div>
+          <div class="lbl">Слова в запросах (через запятую или с новой строки)</div>
+          <textarea class="ta" id="pKw" spellcheck="false"></textarea>
+          <div class="lbl">Сайты (домены)</div>
+          <textarea class="ta" id="pDom" spellcheck="false"></textarea>
+          <div class="row" style="margin-top:12px">
+            <button class="btn" id="pHist">Открыть историю</button>
+            <button class="btn" id="pClear">Очистить историю сейчас</button>
+          </div>
+        </div>
+        <div class="card"><h2>VPN</h2>
+          <div class="trow"><span>Включить VPN для Orbis</span><div class="sw2" id="vOn"></div></div>
+          <div class="status" id="vStatus"></div>
+          <div class="lbl">Подписка (ссылка) или ключи, по одному в строке</div>
+          <textarea class="ta" id="vInput" spellcheck="false" placeholder="https://... или vless://..."></textarea>
+          <div class="row" style="margin-top:10px"><button class="btn pri" id="vRefresh">Сохранить и обновить серверы</button></div>
+          <div class="trow" style="margin-top:8px"><span>Весь трафик браузера через VPN (иначе только сайты из групп ниже)</span><div class="sw2" id="vAll"></div></div>
+          <div class="trow"><span>Российские сайты (.ru, .su, .рф) напрямую</span><div class="sw2" id="vRu"></div></div>
+          <div class="lbl">Группы сайтов: для каждой группы сервер выбирается автоматически по скорости именно для этих сайтов</div>
+          <div id="groups"></div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn" id="gAdd">+ Добавить группу</button>
+            <button class="btn pri" id="gApply">Применить</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="history" hidden>
+      <div class="wrap">
+        <div class="shead">
+          <button class="ib" id="hBack" title="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <h1>История</h1>
+        </div>
+        <div class="row" style="margin:14px 0 8px">
+          <input class="field" id="hSearch" placeholder="Поиск по истории" spellcheck="false" style="flex:1">
+          <button class="btn" id="hClear">Очистить всё</button>
+        </div>
+        <div id="hlist"></div>
+      </div>
+    </div>
+
+    <div id="menu" hidden>
+      <div class="box">
+        <div class="mi" data-a="newtab">Новая вкладка <small>Ctrl+T</small></div>
+        <div class="mi" data-a="incog">Новая приватная вкладка <small>Ctrl+Shift+N</small></div>
+        <div class="mi" data-a="history">История</div>
+        <div class="mi" data-a="settings">Настройки</div>
+        <div class="msep"></div>
+        <div class="mi" data-a="zin">Увеличить <small>Ctrl +</small></div>
+        <div class="mi" data-a="zout">Уменьшить <small>Ctrl −</small></div>
+        <div class="mi" data-a="zreset">Сбросить масштаб <small>Ctrl 0</small></div>
+        <div class="msep"></div>
+        <div class="mi" data-a="dev">Инструменты разработчика <small>F12</small></div>
+      </div>
+    </div>
+
+    <div id="dlg" hidden>
+      <div class="box">
+        <h3>Новый ярлык</h3>
+        <input class="field" id="dName" placeholder="Название" spellcheck="false">
+        <input class="field" id="dUrl" placeholder="Адрес сайта" spellcheck="false">
+        <div class="row"><button class="btn" id="dCancel">Отмена</button><button class="btn pri" id="dOk">Добавить</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function showErr(msg) { const b = document.getElementById('errbar'); b.hidden = false; b.textContent = msg; }
+window.addEventListener('error', (e) => showErr('Ошибка: ' + e.message + ' (строка ' + (e.lineno || '?') + ')'));
+window.addEventListener('unhandledrejection', (e) => showErr('Ошибка: ' + ((e.reason && e.reason.message) || e.reason)));
+if (!window.orbis) showErr('Нет связи с приложением (не загрузился preload.js)');
+const $ = (s) => document.querySelector(s);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+const MINI = '<svg viewBox="0 0 24 24"><g transform="rotate(-22 12 12)"><path d="M2 13a10 3.4 0 0 1 20 0" opacity=".5"/></g><circle cx="12" cy="12" r="5.5"/><g transform="rotate(-22 12 12)"><path d="M2 13a10 3.4 0 0 0 20 0"/></g></svg>';
+const INCOG = '<svg viewBox="0 0 24 24"><circle cx="7" cy="15" r="3.2"/><circle cx="17" cy="15" r="3.2"/><path d="M10.2 15h3.6M3.5 15l1.5-6h14l1.5 6M8 9l1.5-3.5h5L16 9"/></svg>';
+const ICONS = {
+  globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10 9.5v5l4.5-2.5z" style="fill:currentColor"/></svg>',
+  discord: '<svg viewBox="0 0 24 24"><path d="M5.5 6.5c2-1.2 4-1.7 6.5-1.7s4.5.5 6.5 1.7c1.4 3 2.1 6 2.2 9.4-1.5 1.3-3.3 2.1-5.1 2.6l-1-1.8c.6-.2 1.1-.4 1.6-.7-3.1 1.3-6.5 1.3-9.6 0 .5.3 1 .5 1.6.7l-1 1.8c-1.8-.5-3.6-1.3-5.1-2.6.1-3.4.8-6.4 2.2-9.4z" style="fill:currentColor;stroke:none"/><circle cx="9.2" cy="12.2" r="1.5" style="fill:var(--surface);stroke:none"/><circle cx="14.8" cy="12.2" r="1.5" style="fill:var(--surface);stroke:none"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  reload: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg>',
+};
+
+let S = { tabs: [], activeId: null };
+let cfg = null;
+let settingsOpen = false, menuOpen = false, historyOpen = false, lastActive = null;
+let vpnSt = { running: false, busy: false, servers: 0, message: '' };
+let histData = [];
+
+const active = () => S.tabs.find((t) => t.id === S.activeId);
+const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
+const normUrl = (s) => { s = s.trim(); return /^[a-z][a-z0-9+.-]*:\/\//i.test(s) ? s : 'https://' + s; };
+
+function applyTheme() {
+  if (!cfg) return;
+  let t = cfg.theme;
+  if (t === 'system') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t;
+  document.documentElement.style.setProperty('--accent', cfg.accent);
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+function syncOverlay() { orbis.setOverlay(settingsOpen || menuOpen || historyOpen); }
+function closeOverlays() {
+  const was = settingsOpen || menuOpen || historyOpen;
+  settingsOpen = false; menuOpen = false; historyOpen = false;
+  $('#dlg').hidden = true;
+  if (was) syncOverlay();
+  render();
+}
+function set(patch) {
+  cfg = Object.assign({}, cfg, patch);
+  applyTheme();
+  orbis.setSettings(patch);
+  renderSettings();
+  renderTiles();
+}
+
+// ---------- вкладки ----------
+function renderTabs() {
+  const box = $('#tabs');
+  box.textContent = '';
+  for (const t of S.tabs) {
+    const d = el('div', 'tab' + (t.id === S.activeId ? ' active' : '') + (t.incognito ? ' incog' : ''));
+    d.title = t.title;
+    d.onclick = () => { if (t.id !== S.activeId) { closeOverlays(); orbis.switchTab(t.id); } else closeOverlays(); };
+    d.onauxclick = (e) => { if (e.button === 1) orbis.closeTab(t.id); };
+    const ic = el('span', 'ticon');
+    if (t.incognito && !t.favicon) {
+      ic.innerHTML = INCOG;
+    } else if (t.favicon) {
+      const im = document.createElement('img');
+      im.src = t.favicon;
+      im.onerror = () => { ic.innerHTML = MINI; };
+      ic.appendChild(im);
+    } else {
+      ic.innerHTML = MINI;
+    }
+    const ti = el('span', 'ttitle', t.title);
+    const x = el('span', 'tclose');
+    x.innerHTML = ICONS.close;
+    x.onclick = (e) => { e.stopPropagation(); orbis.closeTab(t.id); };
+    d.append(ic, ti, x);
+    box.appendChild(d);
+  }
+}
+
+function iconKind(url) {
+  const h = hostOf(url);
+  if (/youtube\.com|youtu\.be/.test(h)) return 'play';
+  if (/(^|\.)google\./.test(h)) return 'globe';
+  if (/discord\./.test(h)) return 'discord';
+  return null;
+}
+
+function renderTiles() {
+  if (!cfg) return;
+  const box = $('#tiles');
+  box.textContent = '';
+  for (const s of cfg.shortcuts) {
+    const t = el('div', 'tile');
+    const b = el('div', 'tbox');
+    const k = iconKind(s.url);
+    if (k) b.innerHTML = ICONS[k]; else b.appendChild(el('b', null, (s.name || '?').slice(0, 1).toUpperCase()));
+    t.append(b, el('div', 'tname', s.name));
+    t.onclick = () => orbis.go(S.activeId, s.url);
+    box.appendChild(t);
+  }
+  const add = el('div', 'tile');
+  const ab = el('div', 'tbox');
+  ab.innerHTML = ICONS.plus;
+  add.append(ab, el('div', 'tname', 'Добавить'));
+  add.onclick = openDialog;
+  box.appendChild(add);
+}
+
+function chips(box, items, current, onPick) {
+  box.textContent = '';
+  for (const [v, label] of items) {
+    const c = el('div', 'chip' + (v === current ? ' on' : ''), label);
+    c.onclick = () => onPick(v);
+    box.appendChild(c);
+  }
+}
+
+const ACCENTS = ['#9b7bff', '#ff6b9a', '#2ed1a3', '#ffb02e', '#3d9bff', '#ff6b3d'];
+const ENGINES = [
+  ['https://www.google.com/search?q=', 'Google'],
+  ['https://yandex.ru/search/?text=', 'Яндекс'],
+  ['https://www.bing.com/search?q=', 'Bing'],
+  ['https://search.brave.com/search?q=', 'Brave'],
+];
+
+function renderSettings() {
+  if (!cfg) return;
+  chips($('#themeChips'), [['system', 'Системная'], ['dark', 'Тёмная'], ['amoled', 'AMOLED'], ['light', 'Светлая']], cfg.theme, (v) => set({ theme: v }));
+  const ac = $('#accents');
+  ac.textContent = '';
+  for (const c of ACCENTS) {
+    const s = el('div', 'sw' + (cfg.accent === c ? ' on' : ''));
+    s.style.background = c;
+    s.onclick = () => set({ accent: c });
+    ac.appendChild(s);
+  }
+  chips($('#engines'), ENGINES, cfg.searchUrl, (v) => set({ searchUrl: v }));
+  if (document.activeElement !== $('#sSearch')) $('#sSearch').value = cfg.searchUrl;
+  if (document.activeElement !== $('#sHome')) $('#sHome').value = cfg.home;
+  renderPrivacy();
+  renderVpn();
+  const list = $('#scList');
+  list.textContent = '';
+  cfg.shortcuts.forEach((s, i) => {
+    const r = el('div', 'sc');
+    const n = el('div', 'n');
+    n.append(el('div', null, s.name), el('small', null, hostOf(s.url)));
+    const x = el('button', 'ib');
+    x.innerHTML = ICONS.close;
+    x.onclick = () => set({ shortcuts: cfg.shortcuts.filter((_, j) => j !== i) });
+    r.append(n, x);
+    list.appendChild(r);
+  });
+}
+
+function render() {
+  renderTabs();
+  const a = active();
+  const home = !a || a.home;
+  $('#toolbar').hidden = home;
+  $('#start').hidden = !(home && !settingsOpen && !historyOpen);
+  $('#settings').hidden = !settingsOpen;
+  $('#history').hidden = !historyOpen;
+  $('#incPill').hidden = !(a && a.incognito);
+  $('#menu').hidden = !menuOpen;
+  if (a && !home) {
+    $('#bBack').disabled = false;
+    $('#bFwd').disabled = !a.canForward;
+    $('#bReload').innerHTML = a.loading ? ICONS.close : ICONS.reload;
+    $('#bReload').title = a.loading ? 'Остановить' : 'Обновить';
+    if (document.activeElement !== $('#addrInput')) $('#addrInput').value = a.url;
+  }
+}
+
+// ---------- диалог ярлыка ----------
+function openDialog() {
+  $('#dName').value = ''; $('#dUrl').value = '';
+  $('#dlg').hidden = false;
+  $('#dUrl').focus();
+}
+$('#dCancel').onclick = () => { $('#dlg').hidden = true; };
+$('#dOk').onclick = () => {
+  const u = $('#dUrl').value.trim();
+  if (u) {
+    const url = normUrl(u);
+    const name = $('#dName').value.trim() || hostOf(url);
+    set({ shortcuts: cfg.shortcuts.concat([{ name, url }]) });
+  }
+  $('#dlg').hidden = true;
+};
+$('#dlg').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#dOk').click(); });
+
+// ---------- события интерфейса ----------
+$('#newtab').onclick = () => { closeOverlays(); orbis.newTab(); };
+$('#bBack').onclick = () => orbis.nav('back');
+$('#bFwd').onclick = () => orbis.nav('forward');
+$('#bHome').onclick = () => orbis.nav('home');
+$('#bReload').onclick = () => { const a = active(); orbis.nav(a && a.loading ? 'stop' : 'reload'); };
+$('#bMenu').onclick = () => { menuOpen = true; syncOverlay(); render(); };
+$('#menu').onclick = (e) => { if (e.target === $('#menu')) closeOverlays(); };
+$('#menu').querySelectorAll('.mi').forEach((m) => {
+  m.onclick = () => {
+    const a = m.dataset.a;
+    closeOverlays();
+    if (a === 'newtab') orbis.newTab();
+    else if (a === 'incog') orbis.newIncognito();
+    else if (a === 'history') openHistory();
+    else if (a === 'settings') openSettings();
+    else if (a === 'zin') orbis.zoom('in');
+    else if (a === 'zout') orbis.zoom('out');
+    else if (a === 'zreset') orbis.zoom('reset');
+    else if (a === 'dev') orbis.devtools();
+  };
+});
+function openSettings() { settingsOpen = true; menuOpen = false; historyOpen = false; syncOverlay(); render(); }
+$('#gear').onclick = openSettings;
+$('#tsettings').onclick = () => { if (settingsOpen) closeOverlays(); else openSettings(); };
+orbis.onOpenSettings(openSettings);
+$('#sBack').onclick = closeOverlays;
+$('#sSearch').oninput = (e) => set({ searchUrl: e.target.value });
+$('#sHome').oninput = (e) => set({ home: e.target.value });
+$('#sAdd').onclick = openDialog;
+
+$('#addrInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { orbis.go(S.activeId, e.target.value); e.target.blur(); }
+});
+$('#addrInput').addEventListener('focus', (e) => e.target.select());
+function startSearch() {
+  const q = $('#q').value;
+  if (q.trim()) { orbis.go(S.activeId, q); $('#q').value = ''; }
+}
+$('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter') startSearch(); });
+$('#qgo').onclick = startSearch;
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeOverlays(); });
+
+
+// ---------- приватность ----------
+const toList = (t) => t.split(/[\n,]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);
+function toggle(node, on, onChange) {
+  node.classList.toggle('on', !!on);
+  node.onclick = () => onChange(!node.classList.contains('on'));
+}
+function setPrivacy(patch) { set({ privacy: Object.assign({}, cfg.privacy, patch) }); }
+function renderPrivacy() {
+  const p = cfg.privacy;
+  toggle($('#pAuto'), p.auto, (v) => setPrivacy({ auto: v }));
+  chips($('#pMode'), [['all', 'Всю историю'], ['entry', 'Только запись об этом']], p.mode, (v) => setPrivacy({ mode: v }));
+  if (document.activeElement !== $('#pKw')) $('#pKw').value = p.keywords.join(', ');
+  if (document.activeElement !== $('#pDom')) $('#pDom').value = p.domains.join(', ');
+}
+$('#pKw').oninput = (e) => orbis.setSettings({ privacy: Object.assign({}, cfg.privacy, { keywords: toList(e.target.value) }) }).then(() => { cfg.privacy.keywords = toList(e.target.value); });
+$('#pDom').oninput = (e) => orbis.setSettings({ privacy: Object.assign({}, cfg.privacy, { domains: toList(e.target.value) }) }).then(() => { cfg.privacy.domains = toList(e.target.value); });
+$('#pHist').onclick = () => { settingsOpen = false; openHistory(); };
+$('#pClear').onclick = async () => { await orbis.historyClear(); histData = []; renderHistory(); };
+
+// ---------- история ----------
+async function openHistory() {
+  menuOpen = false; settingsOpen = false; historyOpen = true;
+  syncOverlay(); render();
+  histData = await orbis.historyGet();
+  renderHistory();
+}
+function renderHistory() {
+  const q = $('#hSearch').value.trim().toLowerCase();
+  const box = $('#hlist');
+  box.textContent = '';
+  const items = histData.filter((e) => !q || (e.title || '').toLowerCase().includes(q) || e.url.toLowerCase().includes(q)).slice(0, 400);
+  if (!items.length) { box.appendChild(el('div', 'status', 'История пуста')); return; }
+  for (const e of items) {
+    const row = el('div', 'h');
+    const d = new Date(e.t);
+    const tm = d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    const tt = el('div', 'tt');
+    tt.append(el('div', null, e.title || hostOf(e.url)), el('small', null, hostOf(e.url)));
+    row.append(el('div', 'tm', tm), tt);
+    row.onclick = () => { closeOverlays(); orbis.go(S.activeId, e.url); };
+    box.appendChild(row);
+  }
+}
+$('#hSearch').oninput = renderHistory;
+$('#hBack').onclick = closeOverlays;
+$('#hClear').onclick = async () => { await orbis.historyClear(); histData = []; renderHistory(); };
+orbis.onHistoryChanged(() => { if (historyOpen) orbis.historyGet().then((l) => { histData = l; renderHistory(); }); });
+
+// ---------- VPN ----------
+function setVpnCfg(patch) { set({ vpn: Object.assign({}, cfg.vpn, patch) }); }
+function renderVpn() {
+  const v = cfg.vpn;
+  toggle($('#vOn'), vpnSt.running || (v.enabled && vpnSt.busy), async (on) => {
+    $('#vOn').classList.toggle('on', on);
+    vpnSt = Object.assign({}, vpnSt, { busy: true, message: on ? 'Запускаю…' : 'Останавливаю…' });
+    renderVpnStatus();
+    await orbis.vpnToggle(on);
+  });
+  toggle($('#vAll'), v.allVpn, (x) => setVpnCfg({ allVpn: x }));
+  toggle($('#vRu'), v.ruDirect !== false, (x) => setVpnCfg({ ruDirect: x }));
+  if (document.activeElement !== $('#vInput')) $('#vInput').value = v.input || '';
+  renderVpnStatus();
+  const box = $('#groups');
+  const ae = document.activeElement;
+  if (ae && box.contains(ae) && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
+  box.textContent = '';
+  v.groups.forEach((g, i) => {
+    const w = el('div', 'grp');
+    const h = el('div', 'gh');
+    const name = el('input', 'field'); name.value = g.name; name.style.height = '36px';
+    name.oninput = () => { const gs = cfg.vpn.groups.map((x, j) => j === i ? Object.assign({}, x, { name: name.value }) : x); cfg.vpn = Object.assign({}, cfg.vpn, { groups: gs }); orbis.setSettings({ vpn: cfg.vpn }); };
+    const sw = el('div', 'sw2');
+    toggle(sw, g.enabled !== false, (x) => setVpnCfg({ groups: cfg.vpn.groups.map((y, j) => j === i ? Object.assign({}, y, { enabled: x }) : y) }));
+    const del = el('button', 'ib'); del.innerHTML = ICONS.close;
+    del.onclick = () => setVpnCfg({ groups: cfg.vpn.groups.filter((_, j) => j !== i) });
+    h.append(name, sw, del);
+    const dom = el('textarea', 'ta'); dom.style.minHeight = '56px'; dom.value = (g.domains || []).join(', ');
+    dom.oninput = () => { const gs = cfg.vpn.groups.map((x, j) => j === i ? Object.assign({}, x, { domains: toList(dom.value) }) : x); cfg.vpn = Object.assign({}, cfg.vpn, { groups: gs }); orbis.setSettings({ vpn: cfg.vpn }); };
+    w.append(h, dom);
+    box.appendChild(w);
+  });
+}
+function renderVpnStatus() {
+  $('#vStatus').textContent = vpnSt.message || (vpnSt.servers ? ('Серверов: ' + vpnSt.servers) : 'Добавь подписку и нажми «Сохранить и обновить серверы»');
+}
+$('#vInput').oninput = (e) => { cfg.vpn = Object.assign({}, cfg.vpn, { input: e.target.value }); orbis.setSettings({ vpn: cfg.vpn }); };
+$('#vRefresh').onclick = async () => {
+  vpnSt = Object.assign({}, vpnSt, { busy: true, message: 'Обновляю серверы…' }); renderVpnStatus();
+  await orbis.setSettings({ vpn: cfg.vpn });
+  await orbis.vpnRefresh();
+};
+$('#gAdd').onclick = () => { setVpnCfg({ groups: cfg.vpn.groups.concat([{ name: 'Новая группа', enabled: true, domains: [] }]) }); };
+$('#gApply').onclick = async () => { await orbis.setSettings({ vpn: cfg.vpn }); vpnSt = Object.assign({}, vpnSt, { busy: true, message: 'Применяю…' }); renderVpnStatus(); await orbis.vpnApply(); };
+orbis.onVpn((s) => { vpnSt = s; if (cfg) renderVpn(); });
+
+orbis.onState((s) => {
+  S = s;
+  if (S.activeId !== lastActive) { lastActive = S.activeId; if (settingsOpen || menuOpen || historyOpen) { settingsOpen = false; menuOpen = false; historyOpen = false; syncOverlay(); } }
+  render();
+  const a = active();
+  if (a && a.home && !settingsOpen && !historyOpen) { const q = $('#q'); if (document.activeElement !== q && !$('#dlg').offsetParent) q.focus(); }
+});
+orbis.onSettings((c) => { cfg = c; applyTheme(); renderSettings(); renderTiles(); });
+orbis.onSnapshot((url) => { $('#pageshot').style.backgroundImage = url ? 'url(' + url + ')' : 'none'; });
+orbis.onFocusAddress(() => {
+  const a = active();
+  if (!a || a.home) { $('#q').focus(); } else { $('#addrInput').focus(); }
+});
+
+orbis.ready();
+</script>
+</body>
+</html>
