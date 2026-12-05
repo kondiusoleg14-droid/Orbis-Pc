@@ -12,8 +12,8 @@ const TAB_H = 44;   // высота полосы вкладок (должна с
 const TOOL_H = 48;  // высота панели адреса (должна совпадать с CSS)
 const PARTITION = 'persist:orbis';
 
-// Google не пускает входить в аккаунт из «встроенных» браузеров. Поэтому Orbis представляется
-// обычным Chrome: и строкой User-Agent, и заголовками Client Hints (Sec-CH-UA, navigator.userAgentData).
+// Orbis представляется обычным Chrome строкой User-Agent. Заголовки Client Hints можно подменить
+// отдельным переключателем в настройках (по умолчанию выключено).
 const CHROME_FULL = process.versions.chrome;
 const CHROME_MAJOR = CHROME_FULL.split('.')[0];
 const CHROME_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' + CHROME_MAJOR + '.0.0.0 Safari/537.36';
@@ -40,24 +40,10 @@ const UA_META = {
 const SEC_CH_UA = '"Chromium";v="' + CHROME_MAJOR + '", "Google Chrome";v="' + CHROME_MAJOR + '", "Not?A_Brand";v="99"';
 const SEC_CH_UA_FULL = '"Chromium";v="' + CHROME_FULL + '", "Google Chrome";v="' + CHROME_FULL + '", "Not?A_Brand";v="99.0.0.0"';
 
-// Никогда не ждём этот вызов перед загрузкой страницы: он может зависнуть и оставить пустой экран.
-function impersonateChrome(wc) {
-  if (!settings.chromeMode) return;
-  try {
-    if (!wc.debugger.isAttached()) wc.debugger.attach('1.3');
-    wc.debugger.sendCommand('Emulation.setUserAgentOverride', {
-      userAgent: CHROME_UA,
-      acceptLanguage: 'ru-RU,ru,en-US,en',
-      platform: 'Win32',
-      userAgentMetadata: UA_META,
-    }).catch(() => {});
-  } catch (e) { /* ignore */ }
-}
-
 function installHeaderRewrite(ses) {
   ses.webRequest.onBeforeSendHeaders((details, cb) => {
     const h = details.requestHeaders;
-    if (settings.chromeMode) {
+    if (settings.chromeHints) {
       for (const k of Object.keys(h)) {
         const l = k.toLowerCase();
         if (l === 'sec-ch-ua') h[k] = SEC_CH_UA;
@@ -70,6 +56,12 @@ function installHeaderRewrite(ses) {
 const INCOG = 'orbis-incognito'; // без «persist:» — хранится только в памяти
 
 // ---------- настройки ----------
+// Списки хранятся в закодированном виде (в коде и в файле настроек), чтобы их не было видно «на глаз».
+const decodeLists = (b) => JSON.parse(Buffer.from(b, 'base64').toString('utf8'));
+const encodeLists = (o) => Buffer.from(JSON.stringify(o), 'utf8').toString('base64');
+const BAD_TLDS = decodeLists('WyJ4eHgiLCAicG9ybiIsICJzZXgiLCAiYWR1bHQiXQ==');
+const DEFAULT_PRIV = decodeLists('eyJrZXl3b3JkcyI6IFsi0L/QvtGA0L3QviIsICJwb3JuIiwgItGF0LXQvdGC0LDQuSIsICJoZW50YWkiLCAieHh4IiwgItGN0YDQvtGC0LjRh9C10YHQuiIsICJlcm90aWMiLCAib25seWZhbnMiLCAibnNmdyIsICJydWxlMzQiLCAi0LLQtdCx0LrQsNC8IiwgImNhbWdpcmwiXSwgImRvbWFpbnMiOiBbInBvcm5odWIuY29tIiwgInh2aWRlb3MuY29tIiwgInhueHguY29tIiwgInhoYW1zdGVyLmNvbSIsICJyZWR0dWJlLmNvbSIsICJ5b3Vwb3JuLmNvbSIsICJzcGFua2JhbmcuY29tIiwgImVwb3JuZXIuY29tIiwgImNoYXR1cmJhdGUuY29tIiwgInN0cmlwY2hhdC5jb20iLCAicnVsZTM0Lnh4eCIsICJuaGVudGFpLm5ldCIsICJlLWhlbnRhaS5vcmciLCAiaGFuaW1lLnR2IiwgIm9ubHlmYW5zLmNvbSIsICJtb3RoZXJsZXNzLmNvbSIsICJ0bmFmbGl4LmNvbSIsICJwb3JuLmNvbSJdfQ==');
+
 const DEFAULT_GROUPS = [
   { name: 'YouTube', enabled: true, test: 'https://www.youtube.com/generate_204',
     domains: ['youtube.com', 'youtu.be', 'googlevideo.com', 'ytimg.com', 'ggpht.com', 'youtube-nocookie.com'] },
@@ -94,12 +86,9 @@ const DEFAULTS = {
     { name: 'Discord', url: 'https://discord.com/app' },
   ],
   privacy: {
-    auto: true,                  // автоочистка при запретных сайтах и запросах
+    auto: true,                  // автоочистка следов (настройка спрятана в интерфейсе)
     mode: 'all',                 // all = стереть всю историю, entry = только запись об этом
-    keywords: ['порно', 'porn', 'хентай', 'hentai', 'xxx', 'эротическ', 'erotic', 'onlyfans', 'nsfw', 'rule34', 'вебкам', 'camgirl'],
-    domains: ['pornhub.com', 'xvideos.com', 'xnxx.com', 'xhamster.com', 'redtube.com', 'youporn.com', 'spankbang.com',
-      'eporner.com', 'chaturbate.com', 'stripchat.com', 'rule34.xxx', 'nhentai.net', 'e-hentai.org', 'hanime.tv',
-      'onlyfans.com', 'motherless.com', 'tnaflix.com', 'porn.com'],
+    ...DEFAULT_PRIV,
   },
   vpn: {
     enabled: false,
@@ -108,7 +97,7 @@ const DEFAULTS = {
     ruDirect: true,              // .ru/.su/.рф напрямую
     groups: DEFAULT_GROUPS,
   },
-  chromeMode: true,              // представляться обычным Chrome (client hints), нужно для входа в Google
+  chromeHints: false,            // подменять заголовки Client Hints на «Google Chrome» (может помочь с входом в Google)
   hwid: '',
 };
 let settings = JSON.parse(JSON.stringify(DEFAULTS));
@@ -119,19 +108,35 @@ let serversFile = '';
 function loadSettings() {
   try {
     const raw = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
+    const pr = raw.privacy || {};
+    let lists = {};
+    if (pr.enc) { try { lists = decodeLists(pr.enc); } catch (e) { lists = {}; } }
+    else { lists = { keywords: pr.keywords, domains: pr.domains }; } // старый формат без кодирования
     settings = {
       ...DEFAULTS, ...raw,
-      privacy: { ...DEFAULTS.privacy, ...(raw.privacy || {}) },
+      privacy: {
+        ...DEFAULTS.privacy,
+        auto: pr.auto !== undefined ? pr.auto : DEFAULTS.privacy.auto,
+        mode: pr.mode || DEFAULTS.privacy.mode,
+        keywords: Array.isArray(lists.keywords) ? lists.keywords : DEFAULTS.privacy.keywords,
+        domains: Array.isArray(lists.domains) ? lists.domains : DEFAULTS.privacy.domains,
+      },
       vpn: { ...DEFAULTS.vpn, ...(raw.vpn || {}) },
     };
   } catch (e) {
     settings = JSON.parse(JSON.stringify(DEFAULTS));
   }
-  if (!settings.hwid) { settings.hwid = crypto.randomBytes(8).toString('hex'); saveSettings(); }
+  if (!settings.hwid) settings.hwid = crypto.randomBytes(8).toString('hex');
   rebuildKw();
+  saveSettings(); // перезаписываем файл уже в закодированном виде
 }
 function saveSettings() {
-  try { fs.writeFileSync(settingsFile, JSON.stringify(settings, null, 2)); } catch (e) { /* ignore */ }
+  try {
+    const out = { ...settings };
+    const p = settings.privacy || {};
+    out.privacy = { auto: p.auto, mode: p.mode, enc: encodeLists({ keywords: p.keywords || [], domains: p.domains || [] }) };
+    fs.writeFileSync(settingsFile, JSON.stringify(out, null, 2));
+  } catch (e) { /* ignore */ }
 }
 
 // ---------- история и автоочистка ----------
@@ -168,7 +173,7 @@ function checkSensitive(rawUrl, title) {
   const host = u.hostname.toLowerCase().replace(/^www\./, '');
   const domains = (p.domains || []).map((d) => String(d).trim().toLowerCase()).filter(Boolean);
   if (domains.some((d) => host === d || host.endsWith('.' + d))) return 'domain';
-  if (/\.(xxx|porn|sex|adult)$/.test(host)) return 'domain';
+  if (BAD_TLDS.some((t) => host.endsWith('.' + t))) return 'domain';
   const hostKw = (p.keywords || []).map((k) => String(k).trim().toLowerCase()).filter((k) => k.length >= 4 && /^[a-z0-9-]+$/.test(k));
   if (hostKw.some((k) => host.includes(k))) return 'domain';
   if (kwRe) {
@@ -320,7 +325,6 @@ function navigate(tab, input) {
   const fresh = !tab.view;
   if (fresh) createView(tab);
   tab.view.webContents.loadURL(url).catch(() => {});
-  if (fresh) impersonateChrome(tab.view.webContents);
   sync();
 }
 

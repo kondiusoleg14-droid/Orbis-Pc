@@ -155,7 +155,7 @@ input{background:transparent;border:0;outline:0;user-select:text}
 
     <div id="start">
       <div class="decor"></div>
-      <div id="ver">Orbis 0.2.3</div>
+      <div id="ver">Orbis 0.2.5</div>
       <button class="ib" id="gear" title="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
       <div class="center">
         <div class="brand">
@@ -180,7 +180,7 @@ input{background:transparent;border:0;outline:0;user-select:text}
       <div class="wrap">
         <div class="shead">
           <button class="ib" id="sBack" title="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-          <h1>Настройки</h1>
+          <h1 id="sTitle">Настройки</h1>
         </div>
         <div class="card"><h2>Оформление</h2>
           <div class="row" id="themeChips"></div>
@@ -200,20 +200,7 @@ input{background:transparent;border:0;outline:0;user-select:text}
           <div class="row" style="margin-top:8px"><button class="btn" id="sAdd">+ Добавить ярлык</button></div>
         </div>
         <div class="card"><h2>Совместимость</h2>
-          <div class="trow"><span>Представляться обычным Chrome (нужно для входа в Google; если страницы перестали открываться, выключи)</span><div class="sw2" id="cMode"></div></div>
-        </div>
-        <div class="card"><h2>Приватность</h2>
-          <div class="trow"><span>Автоочистка истории при запретных сайтах и запросах</span><div class="sw2" id="pAuto"></div></div>
-          <div class="lbl">Что стирать при срабатывании</div>
-          <div class="row" id="pMode"></div>
-          <div class="lbl">Слова в запросах (через запятую или с новой строки)</div>
-          <textarea class="ta" id="pKw" spellcheck="false"></textarea>
-          <div class="lbl">Сайты (домены)</div>
-          <textarea class="ta" id="pDom" spellcheck="false"></textarea>
-          <div class="row" style="margin-top:12px">
-            <button class="btn" id="pHist">Открыть историю</button>
-            <button class="btn" id="pClear">Очистить историю сейчас</button>
-          </div>
+          <div class="trow"><span>Подменять заголовки Client Hints на «Google Chrome» (экспериментально, может помочь с входом в Google)</span><div class="sw2" id="cMode"></div></div>
         </div>
         <div class="card"><h2>VPN</h2>
           <div class="trow"><span>Включить VPN для Orbis</span><div class="sw2" id="vOn"></div></div>
@@ -229,6 +216,21 @@ input{background:transparent;border:0;outline:0;user-select:text}
             <button class="btn" id="gAdd">+ Добавить группу</button>
             <button class="btn pri" id="gApply">Применить</button>
           </div>
+        </div>
+        <div id="hiddenPanel" hidden>
+        <div class="card"><h2>Дополнительно</h2>
+          <div class="trow"><span>Автоочистка истории при запретных сайтах и запросах</span><div class="sw2" id="pAuto"></div></div>
+          <div class="lbl">Что стирать при срабатывании</div>
+          <div class="row" id="pMode"></div>
+          <div class="lbl">Слова в запросах (через запятую или с новой строки)</div>
+          <textarea class="ta" id="pKw" spellcheck="false"></textarea>
+          <div class="lbl">Сайты (домены)</div>
+          <textarea class="ta" id="pDom" spellcheck="false"></textarea>
+          <div class="row" style="margin-top:12px">
+            <button class="btn" id="pHist">Открыть историю</button>
+            <button class="btn" id="pClear">Очистить историю сейчас</button>
+          </div>
+        </div>
         </div>
       </div>
     </div>
@@ -312,7 +314,12 @@ function applyTheme() {
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 
 function syncOverlay() { orbis.setOverlay(settingsOpen || menuOpen || historyOpen); }
+function hideExtra() {
+  const hp = $('#hiddenPanel');
+  if (hp) { hp.hidden = true; $('#pKw').value = ''; $('#pDom').value = ''; }
+}
 function closeOverlays() {
+  hideExtra();
   const was = settingsOpen || menuOpen || historyOpen;
   settingsOpen = false; menuOpen = false; historyOpen = false;
   $('#dlg').hidden = true;
@@ -416,7 +423,7 @@ function renderSettings() {
   chips($('#engines'), ENGINES, cfg.searchUrl, (v) => set({ searchUrl: v }));
   if (document.activeElement !== $('#sSearch')) $('#sSearch').value = cfg.searchUrl;
   if (document.activeElement !== $('#sHome')) $('#sHome').value = cfg.home;
-  toggle($('#cMode'), cfg.chromeMode !== false, (v) => set({ chromeMode: v }));
+  toggle($('#cMode'), cfg.chromeHints === true, (v) => set({ chromeHints: v }));
   renderPrivacy();
   renderVpn();
   const list = $('#scList');
@@ -492,10 +499,22 @@ $('#menu').querySelectorAll('.mi').forEach((m) => {
     else if (a === 'dev') orbis.devtools();
   };
 });
-function openSettings() { settingsOpen = true; menuOpen = false; historyOpen = false; syncOverlay(); render(); }
+function openSettings() { hideExtra(); settingsOpen = true; menuOpen = false; historyOpen = false; syncOverlay(); render(); }
 $('#gear').onclick = openSettings;
 $('#tsettings').onclick = () => { if (settingsOpen) closeOverlays(); else openSettings(); };
 orbis.onOpenSettings(openSettings);
+let tapCount = 0; let tapTimer = null;
+$('#sTitle').onclick = () => {
+  tapCount += 1;
+  clearTimeout(tapTimer);
+  tapTimer = setTimeout(() => { tapCount = 0; }, 1500);
+  if (tapCount >= 7) {
+    tapCount = 0;
+    const hp = $('#hiddenPanel');
+    hp.hidden = !hp.hidden;
+    if (hp.hidden) hideExtra(); else { renderPrivacy(); hp.scrollIntoView(); }
+  }
+};
 $('#sBack').onclick = closeOverlays;
 $('#sSearch').oninput = (e) => set({ searchUrl: e.target.value });
 $('#sHome').oninput = (e) => set({ home: e.target.value });
@@ -525,8 +544,10 @@ function renderPrivacy() {
   const p = cfg.privacy;
   toggle($('#pAuto'), p.auto, (v) => setPrivacy({ auto: v }));
   chips($('#pMode'), [['all', 'Всю историю'], ['entry', 'Только запись об этом']], p.mode, (v) => setPrivacy({ mode: v }));
-  if (document.activeElement !== $('#pKw')) $('#pKw').value = p.keywords.join(', ');
-  if (document.activeElement !== $('#pDom')) $('#pDom').value = p.domains.join(', ');
+  if (!$('#hiddenPanel').hidden) {
+    if (document.activeElement !== $('#pKw')) $('#pKw').value = p.keywords.join(', ');
+    if (document.activeElement !== $('#pDom')) $('#pDom').value = p.domains.join(', ');
+  }
 }
 $('#pKw').oninput = (e) => orbis.setSettings({ privacy: Object.assign({}, cfg.privacy, { keywords: toList(e.target.value) }) }).then(() => { cfg.privacy.keywords = toList(e.target.value); });
 $('#pDom').oninput = (e) => orbis.setSettings({ privacy: Object.assign({}, cfg.privacy, { domains: toList(e.target.value) }) }).then(() => { cfg.privacy.domains = toList(e.target.value); });
