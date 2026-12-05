@@ -1,0 +1,33 @@
+name: Build PC
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download sing-box core
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.11.4 --repo SagerNet/sing-box --pattern "sing-box-1.11.4-windows-amd64.zip" --dir sb
+          Expand-Archive sb/sing-box-1.11.4-windows-amd64.zip -DestinationPath sb/x
+          New-Item -ItemType Directory -Force -Path bin | Out-Null
+          Copy-Item (Get-ChildItem -Recurse sb/x -Filter sing-box.exe | Select-Object -First 1).FullName bin/sing-box.exe
+          ./bin/sing-box.exe version
+      - name: Install
+        run: npm install
+      - name: Build portable exe
+        run: npx electron-builder --win portable --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Orbis-PC
+          path: dist/*.exe
