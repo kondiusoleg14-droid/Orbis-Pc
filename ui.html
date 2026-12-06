@@ -91,6 +91,33 @@ input{background:transparent;border:0;outline:0;user-select:text}
 #hlist .h .tt small{font-size:12px;color:var(--muted)}
 #history{position:absolute;inset:0;z-index:10;background:var(--bg);overflow:auto}
 #history .wrap{max-width:860px;margin:0 auto;padding:22px 24px 60px}
+/* панель VPN */
+#vpnBtn{position:absolute;top:12px;right:64px;width:40px;height:40px;z-index:5}
+#vpnBtn svg{width:22px;height:22px}
+#tvpn.on,#vpnBtn.on{color:#2ee59d}
+#vpnPanel{position:absolute;inset:0;z-index:25;background:rgba(0,0,0,.45)}
+.vbox{--text:#e8ecf3;--muted:rgba(232,236,243,.55);--line:rgba(255,255,255,.09);--surface:#1a2030;--bg:#10141c;position:absolute;top:8px;right:12px;width:380px;max-height:calc(100% - 16px);overflow:auto;border-radius:24px;padding:16px 18px 20px;background:linear-gradient(180deg,#151a24,#0e1118);border:1px solid rgba(255,255,255,.08);box-shadow:0 18px 60px rgba(0,0,0,.55);color:#e8ecf3}
+.vhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.vtitle{font-weight:600;font-size:16px}
+.vcenter{display:flex;flex-direction:column;align-items:center;padding:20px 0 12px}
+.vpwr{width:132px;height:132px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;background:#1b212c;box-shadow:inset 0 0 0 2px #2a3342;color:#6f7b8f;transition:all .2s}
+.vpwr svg{width:58px;height:58px;stroke-width:2.6}
+.vpwr.on{background:linear-gradient(145deg,#38ebaa,#17c383);color:#fff;box-shadow:0 0 0 8px rgba(46,229,157,.12),0 0 46px rgba(46,229,157,.45)}
+.vpwr.busy{animation:vpulse 1.2s ease-in-out infinite}
+@keyframes vpulse{50%{transform:scale(.96);opacity:.8}}
+.vstat{margin-top:18px;font-size:18px;font-weight:600;color:#8c97aa}
+.vstat.ok{color:#2ee59d}
+.vsub{margin-top:6px;font-size:12px;color:#8c97aa;text-align:center;max-width:310px;line-height:1.4}
+.vl{margin:14px 0 8px}
+.vsrv{display:flex;gap:10px;align-items:center}
+.vsel{flex:1;height:48px;border-radius:14px;background:#1a2030;border:1px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:space-between;padding:0 16px;cursor:pointer;font-size:14px;min-width:0}
+.vsel span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vplus{width:48px;height:48px;border-radius:14px;border:0;background:#8a6dff;color:#fff;font-size:26px;line-height:1;cursor:pointer;flex:none}
+.vplus:hover,.vsel:hover{filter:brightness(1.12)}
+#vList{max-height:360px;overflow:auto;margin-top:10px}
+.vitem{padding:11px 14px;border-radius:12px;cursor:pointer;font-size:14px}
+.vitem:hover{background:var(--line)}
+.vitem.on{background:color-mix(in srgb,var(--accent) 22%,transparent)}
 /* меню */
 #menu{position:absolute;inset:0;z-index:20}
 #menu .box{position:absolute;top:6px;right:12px;min-width:240px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:6px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
@@ -135,6 +162,7 @@ input{background:transparent;border:0;outline:0;user-select:text}
   <div id="tabstrip">
     <div id="tabs"></div>
     <button class="ib" id="newtab" title="Новая вкладка (Ctrl+T)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="ib" id="tvpn" title="VPN"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></button>
     <button class="ib" id="tsettings" title="Настройки (Ctrl+,)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </div>
 
@@ -155,7 +183,8 @@ input{background:transparent;border:0;outline:0;user-select:text}
 
     <div id="start">
       <div class="decor"></div>
-      <div id="ver">Orbis 0.2.6</div>
+      <button class="ib" id="vpnBtn" title="VPN"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></button>
+      <div id="ver">Orbis 0.3.0</div>
       <button class="ib" id="gear" title="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
       <div class="center">
         <div class="brand">
@@ -204,19 +233,8 @@ input{background:transparent;border:0;outline:0;user-select:text}
           <div class="trow"><span>Подменять заголовки Client Hints на «Google Chrome» (экспериментально, может помочь с входом в Google)</span><div class="sw2" id="cMode"></div></div>
         </div>
         <div class="card"><h2>VPN</h2>
-          <div class="trow"><span>Включить VPN для Orbis</span><div class="sw2" id="vOn"></div></div>
-          <div class="status" id="vStatus"></div>
-          <div class="lbl">Подписка (ссылка) или ключи, по одному в строке</div>
-          <textarea class="ta" id="vInput" spellcheck="false" placeholder="https://... или vless://..."></textarea>
-          <div class="row" style="margin-top:10px"><button class="btn pri" id="vRefresh">Сохранить и обновить серверы</button></div>
-          <div class="trow" style="margin-top:8px"><span>Весь трафик браузера через VPN (иначе только сайты из групп ниже)</span><div class="sw2" id="vAll"></div></div>
-          <div class="trow"><span>Российские сайты (.ru, .su, .рф) напрямую</span><div class="sw2" id="vRu"></div></div>
-          <div class="lbl">Группы сайтов: для каждой группы сервер выбирается автоматически по скорости именно для этих сайтов</div>
-          <div id="groups"></div>
-          <div class="row" style="margin-top:12px">
-            <button class="btn" id="gAdd">+ Добавить группу</button>
-            <button class="btn pri" id="gApply">Применить</button>
-          </div>
+          <div class="trow"><span>Включение, серверы, подписка и сайты находятся в панели VPN (значок щита рядом с настройками)</span></div>
+          <div class="row" style="margin-top:6px"><button class="btn pri" id="sVpn">Открыть панель VPN</button></div>
         </div>
         <div id="hiddenPanel" hidden>
         <div class="card"><h2>Дополнительно</h2>
@@ -247,6 +265,49 @@ input{background:transparent;border:0;outline:0;user-select:text}
           <button class="btn" id="hClear">Очистить всё</button>
         </div>
         <div id="hlist"></div>
+      </div>
+    </div>
+
+    <div id="vpnPanel" hidden>
+      <div class="vbox">
+        <div class="vview" id="vvMain">
+          <div class="vhead">
+            <button class="ib" id="vAdvBtn" title="Подписка и сайты"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+            <div class="vtitle">Orbis VPN</div>
+            <button class="ib" id="vClose" title="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          </div>
+          <div class="vcenter">
+            <button class="vpwr" id="vpwr" title="Включить / выключить"><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.4 6.9a8 8 0 1 0 11.2 0"/></svg></button>
+            <div class="vstat" id="vstat">Отключено</div>
+            <div class="vsub" id="vsub"></div>
+          </div>
+          <div class="lbl vl">Режим</div>
+          <div class="row" id="vMode"></div>
+          <div class="lbl vl">Сервер</div>
+          <div class="vsrv">
+            <div class="vsel" id="vSrv"><span id="vSrvName">Авто — лучший из всех</span><svg viewBox="0 0 24 24" style="width:18px;height:18px;color:var(--muted)"><path d="M9 5l7 7-7 7"/></svg></div>
+            <button class="vplus" id="vAdd" title="Подписка и ключи">+</button>
+          </div>
+        </div>
+        <div class="vview" id="vvSrv" hidden>
+          <div class="vhead"><button class="ib" id="vBack1" title="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="vtitle">Сервер</div><span style="width:34px"></span></div>
+          <input class="field" id="vSearch" placeholder="Поиск сервера" spellcheck="false" style="margin-top:12px">
+          <div id="vList"></div>
+        </div>
+        <div class="vview" id="vvAdv" hidden>
+          <div class="vhead"><button class="ib" id="vBack2" title="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="vtitle">Подписка и сайты</div><span style="width:34px"></span></div>
+          <div class="status" id="vStatus"></div>
+          <div class="lbl">Подписка (ссылка) или ключи, по одному в строке</div>
+          <textarea class="ta" id="vInput" spellcheck="false" placeholder="https://... или vless://..."></textarea>
+          <div class="row" style="margin-top:10px"><button class="btn pri" id="vRefresh">Сохранить и обновить серверы</button></div>
+          <div class="trow" style="margin-top:8px"><span>Российские сайты (.ru, .su, .рф) напрямую</span><div class="sw2" id="vRu"></div></div>
+          <div class="lbl">Группы сайтов: для каждой группы сервер выбирается автоматически по скорости именно для этих сайтов</div>
+          <div id="groups"></div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn" id="gAdd">+ Добавить группу</button>
+            <button class="btn pri" id="gApply">Применить</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -297,7 +358,7 @@ const ICONS = {
 
 let S = { tabs: [], activeId: null };
 let cfg = null;
-let settingsOpen = false, menuOpen = false, historyOpen = false, lastActive = null;
+let settingsOpen = false, menuOpen = false, historyOpen = false, vpnOpen = false, lastActive = null;
 let vpnSt = { running: false, busy: false, servers: 0, message: '' };
 let histData = [];
 
@@ -314,15 +375,16 @@ function applyTheme() {
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 
-function syncOverlay() { orbis.setOverlay(settingsOpen || menuOpen || historyOpen); }
+function syncOverlay() { orbis.setOverlay(settingsOpen || menuOpen || historyOpen || vpnOpen); }
 function hideExtra() {
   const hp = $('#hiddenPanel');
   if (hp) { hp.hidden = true; $('#pKw').value = ''; $('#pDom').value = ''; }
 }
 function closeOverlays() {
   hideExtra();
-  const was = settingsOpen || menuOpen || historyOpen;
-  settingsOpen = false; menuOpen = false; historyOpen = false;
+  const was = settingsOpen || menuOpen || historyOpen || vpnOpen;
+  settingsOpen = false; menuOpen = false; historyOpen = false; vpnOpen = false;
+  showVView('main');
   $('#dlg').hidden = true;
   if (was) syncOverlay();
   render();
@@ -450,6 +512,7 @@ function render() {
   $('#start').hidden = !(home && !settingsOpen && !historyOpen);
   $('#settings').hidden = !settingsOpen;
   $('#history').hidden = !historyOpen;
+  $('#vpnPanel').hidden = !vpnOpen;
   $('#incPill').hidden = !(a && a.incognito);
   $('#menu').hidden = !menuOpen;
   if (a && !home) {
@@ -589,13 +652,8 @@ orbis.onHistoryChanged(() => { if (historyOpen) orbis.historyGet().then((l) => {
 function setVpnCfg(patch) { set({ vpn: Object.assign({}, cfg.vpn, patch) }); }
 function renderVpn() {
   const v = cfg.vpn;
-  toggle($('#vOn'), vpnSt.running || (v.enabled && vpnSt.busy), async (on) => {
-    $('#vOn').classList.toggle('on', on);
-    vpnSt = Object.assign({}, vpnSt, { busy: true, message: on ? 'Запускаю…' : 'Останавливаю…' });
-    renderVpnStatus();
-    await orbis.vpnToggle(on);
-  });
-  toggle($('#vAll'), v.allVpn, (x) => setVpnCfg({ allVpn: x }));
+  setPowerUI();
+  renderMode();
   toggle($('#vRu'), v.ruDirect !== false, (x) => setVpnCfg({ ruDirect: x }));
   if (document.activeElement !== $('#vInput')) $('#vInput').value = v.input || '';
   renderVpnStatus();
@@ -619,6 +677,85 @@ function renderVpn() {
     box.appendChild(w);
   });
 }
+function showVView(name) {
+  const m = { main: '#vvMain', srv: '#vvSrv', adv: '#vvAdv' };
+  for (const k in m) $(m[k]).hidden = k !== name;
+}
+function setPowerUI() {
+  if (!cfg) return;
+  const b = $('#vpwr');
+  b.classList.toggle('on', !!vpnSt.running);
+  b.classList.toggle('busy', !!vpnSt.busy);
+  const st = $('#vstat');
+  st.textContent = vpnSt.busy ? (vpnSt.message || 'Подождите…') : (vpnSt.running ? 'Подключено' : 'Отключено');
+  st.className = 'vstat' + (vpnSt.running && !vpnSt.busy ? ' ok' : '');
+  let sub;
+  if (vpnSt.running) sub = 'Серверов: ' + vpnSt.servers + (cfg.vpn.allVpn ? ' · весь трафик' : ' · сайты из списка');
+  else if (!vpnSt.busy && vpnSt.message && vpnSt.message !== 'Выключен') sub = vpnSt.message;
+  else sub = vpnSt.servers ? ('Серверов: ' + vpnSt.servers) : 'Добавь подписку кнопкой «+» внизу';
+  $('#vsub').textContent = sub;
+  $('#vSrvName').textContent = cfg.vpn.server || 'Авто — лучший из всех';
+  $('#tvpn').classList.toggle('on', !!vpnSt.running);
+  $('#vpnBtn').classList.toggle('on', !!vpnSt.running);
+}
+function renderMode() {
+  chips($('#vMode'), [['sites', 'Сайты из списка'], ['all', 'Весь трафик']], cfg.vpn.allVpn ? 'all' : 'sites', (k) => {
+    setVpnCfg({ allVpn: k === 'all' });
+    if (vpnSt.running) { vpnSt = Object.assign({}, vpnSt, { busy: true, message: 'Применяю…' }); setPowerUI(); orbis.vpnApply(); }
+  });
+}
+function openVpn() {
+  hideExtra();
+  settingsOpen = false; menuOpen = false; historyOpen = false; vpnOpen = true;
+  showVView('main'); syncOverlay(); render(); if (cfg) renderVpn();
+}
+let srvNames = [];
+async function openServers() {
+  showVView('srv');
+  $('#vSearch').value = '';
+  srvNames = await orbis.vpnServers();
+  renderServers();
+}
+function renderServers() {
+  const q = $('#vSearch').value.trim().toLowerCase();
+  const box = $('#vList');
+  box.textContent = '';
+  const cur = cfg.vpn.server || null;
+  const add = (label, val) => {
+    const d = el('div', 'vitem' + (cur === val ? ' on' : ''), label);
+    d.onclick = () => pickServer(val);
+    box.appendChild(d);
+  };
+  if (!q) add('Авто — лучший из всех', null);
+  srvNames.filter((n) => !q || n.toLowerCase().includes(q)).slice(0, 300).forEach((n) => add(n, n));
+  if (!srvNames.length) box.appendChild(el('div', 'status', 'Серверов пока нет. Добавь подписку кнопкой «+».'));
+}
+function pickServer(val) {
+  setVpnCfg({ server: val });
+  showVView('main');
+  if (vpnSt.running) { vpnSt = Object.assign({}, vpnSt, { busy: true, message: 'Применяю…' }); orbis.vpnApply(); }
+  setPowerUI();
+}
+$('#vpwr').onclick = async () => {
+  if (vpnSt.busy) return;
+  if (!vpnSt.running && !vpnSt.servers) { showVView('adv'); return; }
+  const turnOn = !vpnSt.running;
+  vpnSt = Object.assign({}, vpnSt, { busy: true, message: turnOn ? 'Подключаюсь…' : 'Отключаю…' });
+  setPowerUI();
+  await orbis.vpnToggle(turnOn);
+};
+$('#vSrv').onclick = openServers;
+$('#vAdd').onclick = () => showVView('adv');
+$('#vAdvBtn').onclick = () => showVView('adv');
+$('#vBack1').onclick = () => showVView('main');
+$('#vBack2').onclick = () => showVView('main');
+$('#vClose').onclick = closeOverlays;
+$('#vSearch').oninput = renderServers;
+$('#vpnPanel').onclick = (e) => { if (e.target === $('#vpnPanel')) closeOverlays(); };
+$('#tvpn').onclick = () => { if (vpnOpen) closeOverlays(); else openVpn(); };
+$('#vpnBtn').onclick = openVpn;
+$('#sVpn').onclick = openVpn;
+
 function renderVpnStatus() {
   $('#vStatus').textContent = vpnSt.message || (vpnSt.servers ? ('Серверов: ' + vpnSt.servers) : 'Добавь подписку и нажми «Сохранить и обновить серверы»');
 }
@@ -634,7 +771,7 @@ orbis.onVpn((s) => { vpnSt = s; if (cfg) renderVpn(); });
 
 orbis.onState((s) => {
   S = s;
-  if (S.activeId !== lastActive) { lastActive = S.activeId; if (settingsOpen || menuOpen || historyOpen) { settingsOpen = false; menuOpen = false; historyOpen = false; syncOverlay(); } }
+  if (S.activeId !== lastActive) { lastActive = S.activeId; if (settingsOpen || menuOpen || historyOpen || vpnOpen) { settingsOpen = false; menuOpen = false; historyOpen = false; vpnOpen = false; showVView('main'); syncOverlay(); } }
   render();
   const a = active();
   if (a && a.home && !settingsOpen && !historyOpen) { const q = $('#q'); if (document.activeElement !== q && !$('#dlg').offsetParent) q.focus(); }

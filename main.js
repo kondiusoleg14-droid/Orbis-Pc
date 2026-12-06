@@ -93,6 +93,7 @@ const DEFAULTS = {
   vpn: {
     enabled: false,
     input: '',                   // ссылка подписки или ключи, по одному в строке
+    server: null,                // null = авто (лучший из всех), иначе имя сервера
     allVpn: false,               // весь трафик браузера через VPN
     ruDirect: true,              // .ru/.su/.рф напрямую
     groups: DEFAULT_GROUPS,
@@ -234,7 +235,7 @@ function newTab(url, incognito) {
   const tab = {
     id: nextId++, view: null, home: true, incognito: !!incognito,
     title: 'Новая вкладка', url: '', favicon: '',
-    loading: false, canBack: false, canForward: false,
+    loading: false, canBack: false, canForward: false, fs: false,
   };
   tabs.push(tab);
   activeId = tab.id;
@@ -317,6 +318,9 @@ function createView(tab) {
     );
     if (win) Menu.buildFromTemplate(items).popup({ window: win });
   });
+  // Полноэкранный режим видео: окно уходит в полный экран, страница занимает всё окно (без вкладок и панели).
+  wc.on('enter-html-full-screen', () => { tab.fs = true; if (win) win.setFullScreen(true); layout(); });
+  wc.on('leave-html-full-screen', () => { tab.fs = false; if (win) win.setFullScreen(false); layout(); });
   tab.view = view;
 }
 
@@ -353,6 +357,7 @@ function closeTab(id) {
     if (win && win.contentView.children.includes(t.view)) win.contentView.removeChildView(t.view);
     try { t.view.webContents.close(); } catch (e) { /* ignore */ }
   }
+  if (t.fs && win) win.setFullScreen(false);
   tabs.splice(i, 1);
   if (t.incognito && !tabs.some((x) => x.incognito)) wipeIncognito();
   if (tabs.length === 0) { newTab(); return; }
@@ -373,7 +378,7 @@ function layout() {
     const attached = win.contentView.children.includes(t.view);
     if (show) {
       if (!attached) win.contentView.addChildView(t.view);
-      const top = TAB_H + TOOL_H;
+      const top = t.fs ? 0 : TAB_H + TOOL_H;
       t.view.setBounds({ x: 0, y: top, width: w, height: Math.max(0, h - top) });
     } else if (attached) {
       win.contentView.removeChildView(t.view);
@@ -547,6 +552,8 @@ function createWindow() {
   });
   win.loadFile(path.join(__dirname, 'ui.html'));
   win.on('resize', layout);
+  win.on('enter-full-screen', layout);
+  win.on('leave-full-screen', layout);
   win.on('closed', () => { win = null; });
 }
 
@@ -640,6 +647,7 @@ ipcMain.handle('history:clear', async () => {
   try { await session.fromPartition(PARTITION).clearCache(); } catch (e) { /* ignore */ }
   return true;
 });
+ipcMain.handle('vpn:servers', () => vpn.loadServers(serversFile).map((x) => x.name));
 ipcMain.handle('vpn:refresh', async () => {
   const r = await vpnRefresh();
   if (settings.vpn.enabled) await vpnStart();

@@ -251,7 +251,11 @@ function buildConfig(servers, cfg, port) {
   const usable = servers.filter((s) => s && s.ob && !isPlaceholder(s.ob));
   if (!usable.length) throw new Error('Нет серверов');
   const tcp = usable.filter((s) => !UDP_TYPES.has(s.ob.type)); // UDP-протоколы часто режутся провайдером
-  const pool = (tcp.length ? tcp : usable).slice(0, 16);
+  let pool = (tcp.length ? tcp : usable).slice(0, 16);
+  if (cfg.server) { // выбран конкретный сервер вручную
+    const one = usable.find((x) => x.name === cfg.server);
+    if (one) pool = [one];
+  }
   const outbounds = []; const tags = [];
   pool.forEach((s, i) => {
     const ob = JSON.parse(JSON.stringify(s.ob));

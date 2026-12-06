@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('orbis', {
   historyClear: () => ipcRenderer.invoke('history:clear'),
   vpnRefresh: () => ipcRenderer.invoke('vpn:refresh'),
   vpnApply: () => ipcRenderer.invoke('vpn:apply'),
+  vpnServers: () => ipcRenderer.invoke('vpn:servers'),
   vpnToggle: (on) => ipcRenderer.invoke('vpn:toggle', !!on),
   onState: (cb) => ipcRenderer.on('state', (_e, s) => cb(s)),
   onSettings: (cb) => ipcRenderer.on('settings', (_e, s) => cb(s)),
